@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Death in Space: Gerador do Vazio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Fonte Monospace para vibe de terminal/scifi -->
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #050505;
+            color: #e2e8f0;
+            background-image: 
+                radial-gradient(circle at 50% 50%, #111 0%, #000 100%),
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+        }
+
+        h1, h2, .tech-font {
+            font-family: 'Share Tech Mono', monospace;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .card-bg {
+            background-color: #0f0f11;
+            border: 1px solid #333;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Efeito de Scanner/HUD nos cards */
+        .card-bg::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            animation: scan 4s linear infinite;
+            pointer-events: none;
+            opacity: 0.3;
+        }
+
+        .card-bg::after {
+            content: '';
+            position: absolute;
+            top: -2px; left: -2px; 
+            width: 15px; height: 15px;
+            border-top: 2px solid #555;
+            border-left: 2px solid #555;
+        }
+
+        /* Botões Estilo Terminal */
+        .btn-terminal {
+            background: #1a1a1a;
+            border: 1px solid #444;
+            color: #aaa;
+            font-family: 'Share Tech Mono', monospace;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-terminal:hover {
+            background: #2a2a2a;
+            border-color: #fff;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-accent-red:hover { border-color: #ef4444; color: #ef4444; box-shadow: 0 0 15px rgba(239, 68, 68, 0.4); }
+        .btn-accent-cyan:hover { border-color: #06b6d4; color: #06b6d4; box-shadow: 0 0 15px rgba(6, 182, 212, 0.4); }
+        .btn-accent-yellow:hover { border-color: #eab308; color: #eab308; box-shadow: 0 0 15px rgba(234, 179, 8, 0.4); }
+
+        .result-box {
+            background: #000;
+            border: 1px dashed #333;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        /* Glitch effect text */
+        .glitch-text {
+            position: relative;
+        }
+        
+        @keyframes scan {
+            0% { top: 0%; opacity: 0; }
+            10% { opacity: 0.5; }
+            90% { opacity: 0.5; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: #333; }
+        
+        .static-noise {
+            color: #444;
+            animation: flicker 0.1s infinite;
+        }
+        @keyframes flicker {
+            0% { opacity: 0.8; }
+            100% { opacity: 1; }
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+            margin-bottom: 8px;
+        }
+        .stat-box {
+            background: #111;
+            border: 1px solid #333;
+            padding: 4px;
+            text-align: center;
+        }
+        .stat-label {
+            font-size: 0.65rem;
+            color: #666;
+            text-transform: uppercase;
+        }
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #fff;
+        }
+        
+        /* Crew List Styling */
+        .crew-card {
+            background: #0a0a0c;
+            border-left: 4px solid #06b6d4;
+            transition: all 0.3s ease;
+        }
+        .crew-card:hover {
+            background: #111;
+            transform: translateX(5px);
+        }
+        .formula-hint {
+            font-size: 0.6rem;
+            color: #555;
+            text-align: center;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 flex flex-col items-center">
+
+    <!-- Cabeçalho -->
+    <header class="w-full max-w-7xl mb-8 border-b border-gray-800 pb-4 flex justify-between items-end">
+        <div>
+            <div class="text-xs text-gray-500 mb-1 tracking-widest">SISTEMA TENEBRIS // ACESSO AO TERMINAL</div>
+            <h1 class="text-4xl md:text-6xl text-white font-bold tracking-tighter">
+                DEATH IN SPACE <span class="text-red-600 text-2xl align-top">+</span>
+            </h1>
+        </div>
+        <div class="hidden md:block text-right">
+            <div class="text-xs text-gray-600">NÍVEL DE CORRUPÇÃO DO VAZIO</div>
+            <div class="text-xl text-red-900 font-mono static-noise">DETECTADO</div>
+        </div>
+    </header>
+
+    <!-- Área Principal -->
+    <main class="w-full max-w-7xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+        <!-- MÓDULO 1: CREW & NPC -->
+        <div class="card-bg p-6 flex flex-col h-full">
+            <div class="flex justify-between items-center mb-4 border-b border-gray-800 pb-2">
+                <h2 class="text-xl text-gray-300">Gerar Tripulação</h2>
+                <i class="fa-solid fa-user-astronaut text-gray-600"></i>
+            </div>
+            
+            <div id="npc-result" class="result-box flex-grow p-4 mb-4 text-sm text-gray-400 flex flex-col justify-center items-center text-center">
+                &lt;Aguardando Entrada&gt;
+            </div>
+
+            <button onclick="generateNPC()" class="btn-terminal btn-accent-cyan w-full py-3 text-sm font-bold uppercase tracking-widest">
+                Manifestar Forma de Vida
+            </button>
+        </div>
+
+        <!-- MÓDULO 2: ENCOUNTERS (VOID/ABYSS) -->
+        <div class="card-bg p-6 flex flex-col h-full">
+            <div class="flex justify-between items-center mb-4 border-b border-gray-800 pb-2">
+                <h2 class="text-xl text-gray-300">Encontro do Vazio</h2>
+                <i class="fa-solid fa-eye text-red-900"></i>
+            </div>
+            
+            <div id="encounter-result" class="result-box flex-grow p-4 mb-4 text-sm text-gray-400 flex flex-col justify-center items-center text-center">
+                &lt;Escaneando Setor&gt;
+            </div>
+
+            <button onclick="generateEncounter()" class="btn-terminal btn-accent-red w-full py-3 text-sm font-bold uppercase tracking-widest">
+                Escanear Espaço Profundo
+            </button>
+        </div>
+
+        <!-- MÓDULO 3: SALVAGE & LOOT -->
+        <div class="card-bg p-6 flex flex-col h-full">
+            <div class="flex justify-between items-center mb-4 border-b border-gray-800 pb-2">
+                <h2 class="text-xl text-gray-300">Salvamento e Saque</h2>
+                <i class="fa-solid fa-box-open text-yellow-700"></i>
+            </div>
+            
+            <div id="loot-result" class="result-box flex-grow p-4 mb-4 text-sm text-gray-400 flex flex-col justify-center items-center text-center">
+                &lt;Carga Vazia&gt;
+            </div>
+
+            <button onclick="generateLoot()" class="btn-terminal btn-accent-yellow w-full py-3 text-sm font-bold uppercase tracking-widest">
+                Abrir Container
+            </button>
+        </div>
+
+        <!-- MÓDULO 4: CONTRACTS/JOBS -->
+        <div class="card-bg p-6 flex flex-col h-full">
+            <div class="flex justify-between items-center mb-4 border-b border-gray-800 pb-2">
+                <h2 class="text-xl text-gray-300">Contratos</h2>
+                <i class="fa-solid fa-file-contract text-gray-600"></i>
+            </div>
+            
+            <div id="contract-result" class="result-box flex-grow p-4 mb-4 text-sm text-gray-400 flex flex-col justify-center items-center text-center">
+                &lt;Sem Trabalhos Ativos&gt;
+            </div>
+
+            <button onclick="generateContract()" class="btn-terminal w-full py-3 text-sm font-bold uppercase tracking-widest">
+                Buscar Contrato
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Console Log -->
+    <section class="w-full max-w-7xl mt-6">
+        <div class="card-bg p-4 h-48 flex flex-col">
+            <div class="flex justify-between items-center mb-2 text-xs text-gray-500 font-mono uppercase">
+                <span>Diário da Missão // Tenebris</span>
+                <button onclick="clearLog()" class="hover:text-red-500">[Limpar Memória]</button>
+            </div>
+            <div id="log-container" class="flex-grow overflow-y-auto font-mono text-xs space-y-1 pr-2 text-gray-400">
+                <div class="opacity-50">> Sistema inicializado...</div>
+                <div class="opacity-50">> Aguardando entrada do usuário...</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Crew Roster Section -->
+    <section class="w-full max-w-7xl mt-6 mb-12">
+        <div class="card-bg p-6">
+            <div class="flex justify-between items-center mb-6 border-b border-gray-800 pb-2">
+                <h2 class="text-2xl text-cyan-500 font-bold tracking-widest uppercase"><i class="fa-solid fa-users-viewfinder mr-3"></i>Manifesto da Tripulação</h2>
+                <span class="text-xs text-gray-600">LISTA DE ATIVOS</span>
+            </div>
+            
+            <div id="crew-roster" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Crew cards will appear here -->
+                <div id="empty-roster-msg" class="col-span-full text-center py-8 text-gray-600 italic border border-dashed border-gray-800 rounded">
+                    Nenhum tripulante registrado. Gere um NPC para adicionar ao manifesto.
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // =================================================================
+        // DADOS TRADUZIDOS E ADAPTADOS PARA "DEATH IN SPACE"
+        // =================================================================
+
+        const npcData = {
+            // Lista expandida para evitar repetições rápidas
+            names: [
+                "Thorgar", "Elandra", "Grom", "Sylas", "Kael", "Lyra", "Morgran", "Vesper", 
+                "Draven", "Isolde", "Cederic", "Rowan", "X-7", "Unit 99", "Echo", "Flux", 
+                "Rust", "Spike", "Nova", "Orion", "Vega", "Altair", "Rigel", "Dune", "Sable", 
+                "Gasket", "Ratchet", "Fuse", "Wire", "Karn", "Orio", "Jinx", "Vex", "Mako", 
+                "Zade", "Siyun", "Oara", "Tarlin", "Rask", "Kaine", "Ash", "Void", "Null"
+            ],
+            origins: [
+                { type: "Carbono", desc: "Nascido no espaço. Pulmões de engenharia." },
+                { type: "Cromo", desc: "IA antiga em corpo orgânico. Bateria corporal." },
+                { type: "Punk", desc: "Rebelde com polegar verde e teimosia." },
+                { type: "Solpod", desc: "Hibernador de longa data. Tech antiga." },
+                { type: "Amaldiçoado pela Velocidade", desc: "Distorcido pelo espaço-tempo. Memória futura." },
+                { type: "Vazio", desc: "Xamã do nada. Voz estática e máscaras." }
+            ],
+            backgrounds: [
+                "Fora da Lei da Lua", "Cultista do Monólito", "Mergulhador do Horizonte de Eventos", "Tecnomante", 
+                "Astroquímico", "Soldado Interestelar", "Vagabundo Orbital", "Vigarista da Gravidade", 
+                "Perfurador de Asteroides", "Marechal da Estação", "Arqueólogo de Asteroides", "Salvador Estelar", 
+                "Soldador de Campo Profundo", "Legionário"
+            ],
+            traits: [
+                "Educado", "Otimista", "Cínico", "Excêntrico", "Hipocondríaco", "Honesto", 
+                "Orgulhoso", "Implacável", "Perfeccionista", "Desonesto", "Míope", "Assustador",
+                "Preguiçoso", "Inventivo", "Bruto", "Casca-grossa", "Selvagem", "Apaixonado"
+            ],
+            drives: [
+                "Um lugar específico", "Uma pessoa perdida", "Um culto estranho", "Herança", 
+                "Um evento traumático", "Amigos", "Um objeto raro", "Uma droga estranha", 
+                "Tecnologia proibida", "Segredos sobre o fim do universo", "Livre arbítrio",
+                "Nunca mostrar fraqueza", "Nunca perder", "Harmonia", "Anonimato"
+            ],
+            looks: [
+                "Robes extravagantes em materiais reflexivos", "Jaqueta velha e rasgada de doca espacial",
+                "Tatuagens realistas e estrangeiras", "Maquiagem escura e imunda",
+                "Hologlasses (óculos holo) subdimensionados", "Roupas perfeitamente desgastadas",
+                "Patches de botânica dizendo 'Eu amo plantas'", "Roupas interestelares da moda",
+                "Roupas civis limpas demais", "Bolsas e bolsos por toda parte",
+                "Camadas de tecido preto, enroladas frouxamente", "Mãos/braços robóticos",
+                "Cicatrizes de bala e fragmentos (1d6)", "Boné de caminhoneiro com patch",
+                "Colar com crânios de animais estranhos", "Capa decorada",
+                "Terno com padrões holográficos", "Luvas espaciais antigas",
+                "Capuz assimétrico estampado", "Calças de proteção contra perigo"
+            ],
+            allegiances: [
+                "UMA IDEIA (Manteve valores acima da guerra)",
+                "FAMÍLIA (Defendeu parentes e território)",
+                "LADO VENCEDOR (Mas você realmente venceu?)",
+                "LADO PERDEDOR (Sobreviveu a grande custo)",
+                "O CONTRATO (Jurou fidelidade a quem pagou melhor)",
+                "NENHUM (Evitou a guerra, ficou do próprio lado)"
+            ]
+        };
+
+        const encounterData = {
+            creatures: [
+                "Macaco Apsis (Mímico inteligente e letal)", 
+                "Verme-Massa Aurora (Verme luminescente, vômito ácido)", 
+                "Porco-Hairpin (Usados para farejar gemas)", 
+                "Cobra Nadi (Entra no corpo e consome de dentro)", 
+                "Harpia Neon (Rouba memórias, asas holográficas)", 
+                "Moscas Oort (Enxame em forma de mosca gigante)", 
+                "Aranha Roche (Cores mutantes, hipnose)", 
+                "Povo-Formiga Syzygy (Mordida transforma carne em líquido)",
+                "Programa Anarquia (Parasita letal de DNA/Código)",
+                "Biodrone Gravitacional (Simbiose carne/eletrônica)",
+                "Fanático do Vazio (Humanoide corrompido pelo vazio)",
+                "Cubo de Transmutação (Programa corrompido devora metal)"
+            ],
+            locations: [
+                "numa nave de mineração abandonada", "nos destroços do Anel de Ferro", 
+                "perto de uma boia de salto (Bridging Buoy)", "numa estação coberta de gelo em Ogre",
+                "nas ruínas de Inauro", "numa nuvem de poeira radioativa", 
+                "dentro de um módulo de suporte de vida falhando", "numa doca espacial silenciosa"
+            ],
+            situations: [
+                "hibernando nas sombras", "consumindo restos de tecnologia", "caçando sobreviventes", 
+                "emitindo um sinal de socorro falso", "protegendo uma ninhada", "flutuando em gravidade zero",
+                "brilhando com energia do vazio", "tentando se comunicar via estática"
+            ]
+        };
+
+        const lootData = {
+            items: [
+                "50 bolas de metal estranho", "Máscara de respiração (1d6 min ar)", "Corda de escalada (15m)", 
+                "Recipiente com graxa de motor", "Fita adesiva", "Traje EVA (Leve)", "Granada falsa", 
+                "Lanterna modelo P78C", "Baralho holográfico", "Botas magnéticas", 
+                "Epóxi médico", "Pacote de incensos", "Spray de feromônios", 
+                "Paraquedas planetário", "Tinta spray", "Sinalizador de fio", "Pastilhas de purificação de água"
+            ],
+            trinkets: [
+                "Ferramenta com inscrições pessoais", "Cartucho com IA de um pet morto", 
+                "Patch bordado de uma corp extinta", "Disco de memória de um ente querido", 
+                "Caderno cheio de símbolos estranhos", "Saco de moedas antigas", 
+                "Estatueta de brinquedo de si mesmo", "Óculos escuros arranhados", 
+                "Carta de amor manchada de óleo", "Colar inscrito 'USB'", "Caixa de música holográfica", 
+                "Imagem holográfica de alguém perdido", "Fivela de cinto com bússola estelar"
+            ],
+            food: [
+                "Quase-Pão (1 unidade)", "Uísque de Asteroide", "Comida seca comprimida", 
+                "Moonshine Experimental (pode cegar)", "Misturas de bebida liofilizadas", 
+                "Fruta Fresca (raridade)", "Farinha Sintética", "Vacuu-ice (gelo saborizado)"
+            ],
+            tech: [
+                "Réplica animal com IA simples", "Bateria (recarregável)", "Mini drone voador", 
+                "Soldador de fusão", "Rede flutuante", "Visor não-físico", "Detector pessoal de radiação", 
+                "Alarme de proximidade", "Tablet", "Tradutor", "Lockpicks vibratórios"
+            ]
+        };
+
+        const contractData = {
+            clients: [
+                "Um líder de culto do Anel de Ferro", "Uma IA solitária em um satélite", 
+                "Um veterano da Guerra das Gemas", "Um coletivo de mineradores desesperados", 
+                "Um nobre decaído de Aurum", "Uma corporação fantasma"
+            ],
+            jobs: [
+                "Salvamento: Recuperar peças de uma nave à deriva", 
+                "Caçada: Eliminar uma criatura do abismo que invadiu um setor", 
+                "Transporte: Levar carga ilegal sem ser escaneado", 
+                "Reparo: Consertar o suporte de vida de uma estação isolada", 
+                "Roubo de Dados: Roubar memórias de um servidor rival", 
+                "Escolta: Proteger um 'Navvy' enquanto instala uma boia"
+            ],
+            twists: [
+                "O alvo já está morto/destruído.", "A área está infectada pelo Vazio.", 
+                "Outra tripulação também aceitou o contrato.", "O cliente é uma alucinação.", 
+                "A carga é perigosa/radioativa.", "O sistema de gravidade falha aleatoriamente."
+            ]
+        };
+
+        // =================================================================
+        // LÓGICA DO SISTEMA
+        // =================================================================
+
+        function rando(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        // Função de rolar dados para Death in Space (1d4 - 1d4)
+        function rollStat() {
+            const d1 = Math.floor(Math.random() * 4) + 1;
+            const d2 = Math.floor(Math.random() * 4) + 1;
+            return d1 - d2; // Resultado entre -3 e +3
+        }
+
+        // Função para formatar números com sinal (ex: +2, -1, 0)
+        function fmtStat(num) {
+            if (num > 0) return `+${num}`;
+            return `${num}`;
+        }
+
+        function addToLog(type, text) {
+            const container = document.getElementById('log-container');
+            const entry = document.createElement('div');
+            entry.className = "border-l-2 border-gray-700 pl-2 py-1 mb-1 hover:bg-gray-900 transition";
+            
+            let badgeColor = "text-gray-500";
+            if(type === "NPC") badgeColor = "text-cyan-500";
+            if(type === "AMEAÇA") badgeColor = "text-red-500";
+            if(type === "SAQUE") badgeColor = "text-yellow-500";
+            if(type === "TRABALHO") badgeColor = "text-green-500";
+
+            entry.innerHTML = `<span class="font-bold ${badgeColor}">[${type}]</span> <span class="text-gray-300">${text}</span>`;
+            container.insertBefore(entry, container.firstChild);
+        }
+
+        function clearLog() {
+            document.getElementById('log-container').innerHTML = '';
+        }
+
+        // --- GERENCIAMENTO DE ROSTER ---
+        
+        function addToRoster(npc) {
+            const roster = document.getElementById('crew-roster');
+            const emptyMsg = document.getElementById('empty-roster-msg');
+            if(emptyMsg) emptyMsg.style.display = 'none';
+
+            const cardId = 'crew-' + Date.now();
+            const card = document.createElement('div');
+            card.id = cardId;
+            card.className = "crew-card bg-gray-900 p-4 border border-gray-800 relative";
+            
+            let bonusHtml = '';
+            if(npc.bonus && npc.bonus !== "Nenhum") {
+                bonusHtml = `<div class="text-[10px] text-green-400 mt-1 uppercase tracking-wider border-t border-green-900/50 pt-1">Bônus: ${npc.bonus}</div>`;
+            }
+
+            card.innerHTML = `
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <h3 class="text-lg font-bold text-cyan-400 uppercase">${npc.name}</h3>
+                        <p class="text-xs text-gray-400">${npc.origin} / ${npc.bg}</p>
+                    </div>
+                    <button onclick="removeCrew('${cardId}')" class="text-red-900 hover:text-red-500 transition" title="Dispensar">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                
+                <div class="stat-grid mb-2">
+                    <div class="stat-box bg-black/50 border-gray-700"><span class="stat-label block">COR</span><span class="text-sm font-bold">${fmtStat(npc.stats.bdy)}</span></div>
+                    <div class="stat-box bg-black/50 border-gray-700"><span class="stat-label block">DES</span><span class="text-sm font-bold">${fmtStat(npc.stats.dex)}</span></div>
+                    <div class="stat-box bg-black/50 border-gray-700"><span class="stat-label block">AST</span><span class="text-sm font-bold">${fmtStat(npc.stats.svy)}</span></div>
+                    <div class="stat-box bg-black/50 border-gray-700"><span class="stat-label block">TEC</span><span class="text-sm font-bold">${fmtStat(npc.stats.tec)}</span></div>
+                </div>
+
+                <div class="flex gap-2 text-xs mb-2">
+                    <div class="bg-red-900/30 text-red-400 px-2 py-1 rounded border border-red-900/50 w-1/2 text-center">
+                        PV: ${npc.hp}
+                        <div class="formula-hint">(1d8${npc.hpBonus ? '+3' : ''})</div>
+                    </div>
+                    <div class="bg-blue-900/30 text-blue-400 px-2 py-1 rounded border border-blue-900/50 w-1/2 text-center">
+                        DEF: ${npc.dr}
+                        <div class="formula-hint">(12+DES)</div>
+                    </div>
+                </div>
+
+                <div class="text-xs text-gray-500 border-t border-gray-800 pt-2 mt-2 space-y-1">
+                    <div class="truncate" title="${npc.look}"><strong>Look:</strong> ${npc.look}</div>
+                    <div class="truncate" title="${npc.allegiance}"><strong>Fidelidade:</strong> ${npc.allegiance}</div>
+                    <div class="truncate" title="${npc.trait}"><strong>Traço:</strong> ${npc.trait}</div>
+                    <div class="truncate" title="${npc.drive}"><strong>Obj:</strong> ${npc.drive}</div>
+                    ${bonusHtml}
+                </div>
+            `;
+            
+            roster.appendChild(card);
+        }
+
+        function removeCrew(id) {
+            const el = document.getElementById(id);
+            if(el) el.remove();
+            
+            const roster = document.getElementById('crew-roster');
+            if (roster.children.length === 1 && roster.children[0].id === 'empty-roster-msg') {
+                 document.getElementById('empty-roster-msg').style.display = 'block';
+            }
+        }
+
+        // --- GERADORES ---
+
+        function generateNPC() {
+            // --- Lógica para evitar nomes repetidos ---
+            const usedNames = Array.from(document.querySelectorAll('#crew-roster h3')).map(el => el.textContent);
+            const availableNames = npcData.names.filter(n => !usedNames.includes(n.toUpperCase())); 
+            
+            let name;
+            if (availableNames.length > 0) {
+                name = rando(availableNames);
+            } else {
+                name = "Operativo " + Math.floor(Math.random() * 9999);
+            }
+            // ------------------------------------------
+
+            const origin = rando(npcData.origins);
+            const bg = rando(npcData.backgrounds);
+            const trait = rando(npcData.traits);
+            const drive = rando(npcData.drives);
+            const look = rando(npcData.looks);
+            const allegiance = rando(npcData.allegiances);
+
+            const stats = {
+                bdy: rollStat(),
+                dex: rollStat(),
+                svy: rollStat(),
+                tec: rollStat()
+            };
+
+            // Regra do Bônus Inicial (pág 22)
+            let startingBonus = "Nenhum";
+            let hpBonus = false;
+            const statSum = stats.bdy + stats.dex + stats.svy + stats.tec;
+            
+            let finalHP = 0;
+            // Base HP 1d8 (pág 18)
+            let baseHP = Math.floor(Math.random() * 8) + 1;
+            finalHP = baseHP;
+
+            if (statSum < 0) {
+                const bonusRoll = Math.floor(Math.random() * 6) + 1;
+                switch(bonusRoll) {
+                    case 1: startingBonus = "Mutação Cósmica Aleatória"; break;
+                    case 2: 
+                        startingBonus = "+3 PV Inicial";
+                        finalHP += 3;
+                        hpBonus = true;
+                        break;
+                    case 3: startingBonus = "Traje EVA Pesado"; break;
+                    case 4: startingBonus = "Pistola"; break;
+                    case 5: startingBonus = "Animal de Guarda (IA)"; break;
+                    case 6: startingBonus = "Velho Membro da Tripulação"; break;
+                }
+            }
+
+            // Defesa 12 + DEX (pág 18)
+            const dr = 12 + stats.dex;
+
+            const npcObj = {
+                name: name,
+                origin: origin.type,
+                bg: bg,
+                trait: trait,
+                drive: drive,
+                look: look,
+                allegiance: allegiance,
+                stats: stats,
+                hp: finalHP,
+                hpBonus: hpBonus,
+                dr: dr,
+                bonus: startingBonus
+            };
+
+            let bonusDisplay = "";
+            if (startingBonus !== "Nenhum") {
+                bonusDisplay = `<div class="mt-2 p-2 bg-green-900/20 border border-green-900/50 text-green-400 text-xs text-center rounded">
+                    <span class="block text-[10px] uppercase text-green-600">Bônus Inicial (Soma < 0)</span>
+                    ${startingBonus}
+                </div>`;
+            }
+
+            const html = `
+                <div class="text-left w-full animate-pulse-short">
+                    <div class="text-cyan-400 font-bold text-lg mb-1 uppercase">${name}</div>
+                    <div class="text-gray-300 text-sm mb-2 font-bold">${origin.type} / ${bg}</div>
+                    
+                    <div class="stat-grid">
+                        <div class="stat-box">
+                            <div class="stat-label">COR</div>
+                            <div class="stat-value">${fmtStat(stats.bdy)}</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">DES</div>
+                            <div class="stat-value">${fmtStat(stats.dex)}</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">AST</div>
+                            <div class="stat-value">${fmtStat(stats.svy)}</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">TEC</div>
+                            <div class="stat-value">${fmtStat(stats.tec)}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-2 mb-3">
+                        <div class="bg-gray-900 border border-red-900 px-2 py-1 text-center w-1/2">
+                            <span class="text-xs text-red-500 block">PV</span>
+                            <span class="text-white font-bold">${finalHP}</span>
+                            <span class="block text-[9px] text-gray-500">(1d8${hpBonus ? '+3' : ''})</span>
+                        </div>
+                        <div class="bg-gray-900 border border-blue-900 px-2 py-1 text-center w-1/2">
+                            <span class="text-xs text-blue-500 block">DEF</span>
+                            <span class="text-white font-bold">${dr}</span>
+                            <span class="block text-[9px] text-gray-500">(12+DES)</span>
+                        </div>
+                    </div>
+
+                    <div class="text-xs text-gray-400 border-t border-gray-800 pt-2 space-y-1">
+                        <div><span class="text-gray-600 uppercase">Aparência:</span> ${look}</div>
+                        <div><span class="text-gray-600 uppercase">Fidelidade:</span> ${allegiance}</div>
+                        <div><span class="text-gray-600 uppercase">Traço:</span> ${trait}</div>
+                        <div><span class="text-gray-600 uppercase">Objetivo:</span> ${drive}</div>
+                    </div>
+                    
+                    ${bonusDisplay}
+                    
+                    <div class="mt-2 text-center text-xs text-cyan-600 uppercase tracking-widest border-t border-gray-800 pt-1">
+                        >> Adicionado ao Manifesto
+                    </div>
+                </div>
+            `;
+            document.getElementById('npc-result').innerHTML = html;
+            addToLog("NPC", `${name} (${origin.type}) registrado.`);
+            
+            // Adiciona à lista persistente (na sessão)
+            addToRoster(npcObj);
+        }
+
+        function generateEncounter() {
+            const creature = rando(encounterData.creatures);
+            const loc = rando(encounterData.locations);
+            const sit = rando(encounterData.situations);
+
+            const html = `
+                <div class="text-left w-full text-red-100">
+                    <div class="text-red-500 font-bold text-lg mb-1 warning-flash uppercase"><i class="fa-solid fa-triangle-exclamation mr-2"></i>ALERTA</div>
+                    <div class="mb-2 font-bold text-white">${creature}</div>
+                    <div class="text-sm text-gray-400">
+                        Detectado ${loc}, ${sit}.
+                    </div>
+                </div>
+            `;
+            document.getElementById('encounter-result').innerHTML = html;
+            addToLog("AMEAÇA", `${creature} em ${loc}`);
+        }
+
+        function generateLoot() {
+            // Rola 1d3 para decidir o tipo de loot principal
+            const roll = Math.floor(Math.random() * 3);
+            let mainLoot = "";
+            let type = "";
+            
+            if(roll === 0) { mainLoot = rando(lootData.items); type = "Equip"; }
+            else if(roll === 1) { mainLoot = rando(lootData.tech); type = "Tech"; }
+            else { mainLoot = rando(lootData.food); type = "Ração"; }
+
+            const trinket = rando(lootData.trinkets);
+            const holos = Math.floor(Math.random() * 20) + 5;
+
+            const html = `
+                <div class="text-left w-full">
+                    <div class="text-yellow-500 font-bold text-lg mb-1">${holos} Holos</div>
+                    <div class="text-white mb-1"><i class="fa-solid fa-microchip text-gray-600 mr-1"></i> ${mainLoot}</div>
+                    <div class="text-xs text-gray-500 italic mt-2 border-t border-gray-800 pt-1">
+                        "Curiosidade: ${trinket}"
+                    </div>
+                </div>
+            `;
+            document.getElementById('loot-result').innerHTML = html;
+            addToLog("SAQUE", `${holos} Holos, ${mainLoot}, ${trinket}`);
+        }
+
+        function generateContract() {
+            const client = rando(contractData.clients);
+            const job = rando(contractData.jobs);
+            const twist = rando(contractData.twists);
+
+            const html = `
+                <div class="text-left w-full">
+                    <div class="text-green-500 font-bold text-md mb-1 border-b border-gray-800 pb-1 uppercase">Novo Contrato Disponível</div>
+                    <div class="text-white text-sm mb-2 font-bold">${job}</div>
+                    <div class="text-xs text-gray-400 mb-2">Cliente: ${client}</div>
+                    <div class="text-xs text-red-400 bg-red-900/20 p-1">
+                        <i class="fa-solid fa-circle-exclamation mr-1"></i>Intel: ${twist}
+                    </div>
+                </div>
+            `;
+            document.getElementById('contract-result').innerHTML = html;
+            addToLog("TRABALHO", `${job} para ${client}`);
+        }
+
+    </script>
+</body>
+</html>
